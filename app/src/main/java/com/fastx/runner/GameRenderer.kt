@@ -704,6 +704,13 @@ class GameRenderer(private val ctx: Context, private val g: Game) : GLSurfaceVie
             GLES30.glUniform1f(pObj.u("u_brake"), 0f)
             return
         }
+        // iç dolgu: gövde içi tamamen opak dolu (içi ve arkadaki stop lambaları asla görünmez)
+        // a) alt gövde çekirdeği (kaput altı + bagaj altı), araç boyasıyla
+        partBody(0f, 0.345f * H, 0.015f * L, 0.70f * W, 0.29f * H, 0.93f * L, col)
+        // b) kabin dolgusu (cam arkası, koyu)
+        part(0f, 0.58f * H, -0.005f * L, 0.62f * W, 0.24f * H, 0.27f * L, 0.012f, 0.016f, 0.02f)
+        // c) arka bagaj üstü
+        partBody(0f, 0.535f * H, -0.345f * L, 0.62f * W, 0.09f * H, 0.21f * L, col)
         // detaylar: dikiz aynaları, ön ızgara, plakalar, arka spoiler
         for (sd in intArrayOf(-1, 1)) {
             part(sd * (W / 2f + 0.03f), 0.56f * H, (spec.cabE - 0.04f - 0.5f) * L, 0.16f, 0.1f, 0.22f, col[0], col[1], col[2])

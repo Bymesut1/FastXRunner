@@ -423,7 +423,7 @@ class Game(private val prefs: SharedPreferences) {
         arr.add(me); arr.addAll(list)
         all = arr.toTypedArray()
         me.vx = 0f; me.v = 0f; me.steer = 0f; me.finished = false; me.finishTime = 0f
-        nitro = 100f; health = 100f; raceTime = 0f; nitroGot = 0; oilT = 0f; me.hitCd = 0f
+        nitro = 25f; health = 100f; raceTime = 0f; nitroGot = 0; oilT = 0f; me.hitCd = 0f
         winnerName = ""; winnerTime = 0f
         buildTrack()
         cd = 3f; state = State.COUNTDOWN; beepCount++

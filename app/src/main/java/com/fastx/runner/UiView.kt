@@ -161,19 +161,6 @@ class UiView(ctx: Context, private val g: Game) : View(ctx) {
         text(c, "${g.myPlace()}/${Game.RACERS}", W * 0.03f, H * 0.255f, H * 0.1f, Color.WHITE)
         // hız (küçük)
         text(c, "${(g.speed * 3.6f).toInt()} KM/H", W * 0.34f, H * 0.085f, H * 0.05f, Color.WHITE, Paint.Align.CENTER)
-        if (g.state == State.RACING) {
-            val kk = g.curv(g.z + 60f)
-            if (abs(kk) > 0.006f) {
-                val al = (110 + (abs(kk) / 0.02f).coerceIn(0f, 1f) * 140f).toInt()
-                val ax = W / 2f; val ay = H * 0.24f; val s = H * 0.05f
-                clip.reset()
-                if (kk > 0f) { clip.moveTo(ax - s, ay); clip.lineTo(ax + s * 0.6f, ay - s); clip.lineTo(ax + s * 0.6f, ay + s) }
-                else { clip.moveTo(ax + s, ay); clip.lineTo(ax - s * 0.6f, ay - s); clip.lineTo(ax - s * 0.6f, ay + s) }
-                clip.close()
-                p.style = Paint.Style.FILL; p.color = Color.argb(al, 255, 200, 60)
-                c.drawPath(clip, p)
-            }
-        }
         if (g.msgT > 0f) {
             val a = (g.msgT.coerceAtMost(0.5f) / 0.5f * 255).toInt()
             text(c, g.msg, W / 2f, H * 0.34f, H * 0.07f, Color.argb(a, 255, 230, 80), Paint.Align.CENTER)
@@ -249,14 +236,13 @@ class UiView(ctx: Context, private val g: Game) : View(ctx) {
 
     private fun drawSettings(c: Canvas) {
         if (!g.settingsFromMenu) dim(c)
-        val pr = r(0.10f, 0.05f, 0.80f, 0.90f)
+        val pr = r(0.10f, 0.05f, 0.80f, 0.81f)
         panel(c, pr, 225)
         text(c, "AYARLAR", W / 2f, H * 0.14f, H * 0.065f, Color.WHITE, Paint.Align.CENTER)
         segRow(c, "HAVA", 0.19f, arrayOf("OTOMATİK", "GÜNEŞLİ", "YAĞMURLU"), g.weather) { g.setWeather(it) }
         segRow(c, "ZEMİN", 0.35f, arrayOf("OTOMATİK", "NORMAL", "ISLAK"), g.ground) { g.setGround(it) }
-        segRow(c, "YANSIMA", 0.51f, arrayOf("AÇIK", "KAPALI"), if (g.reflect) 0 else 1) { g.setReflect(it == 0) }
-        segRow(c, "ZORLUK", 0.67f, Game.DIFF_NAMES, g.difficulty) { g.setDifficulty(it) }
-        button(c, r(0.40f, 0.83f, 0.20f, 0.10f), "GERİ", true, false, H * 0.05f) { g.closeSettings() }
+        segRow(c, "ZORLUK", 0.51f, Game.DIFF_NAMES, g.difficulty) { g.setDifficulty(it) }
+        button(c, r(0.40f, 0.70f, 0.20f, 0.10f), "GERİ", true, false, H * 0.05f) { g.closeSettings() }
     }
 
     private fun drawResult(c: Canvas) {

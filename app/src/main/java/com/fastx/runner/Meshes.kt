@@ -50,11 +50,13 @@ object MeshGen {
         for (i in 0..N) {
             val t = i.toFloat() / N
             var cap = 1f
-            val ce = 0.035f
-            if (t < ce) { val u = t / ce; cap = sqrt(1f - (1f - u) * (1f - u)) }
-            else if (t > 1f - ce) { val u = (1f - t) / ce; cap = sqrt(1f - (1f - u) * (1f - u)) }
+            val ceR = 0.035f   // arka uç yuvarlak
+            val ceF = 0.008f   // ön uç neredeyse kör: burun dolu, boşluk kalmaz
+            if (t < ceR) { val u = t / ceR; cap = sqrt(1f - (1f - u) * (1f - u)) }
+            else if (t > 1f - ceF) { val u = (1f - t) / ceF; cap = sqrt(1f - (1f - u) * (1f - u)) }
             val ht = interp(top, t) * H
-            val hb = 0.17f * H
+            // burna doğru alt kenar alçalır: tampon yola yakın, altta boşluk yok
+            val hb = (0.17f - 0.07f * sstep(0.86f, 1f, t)) * H
             val hh = (ht - hb) / 2f * cap
             val ym = (ht + hb) / 2f
             val hw = interp(wid, t) * W / 2f * cap
@@ -72,7 +74,7 @@ object MeshGen {
                 val idx = i * M + j
                 pos[idx * 3] = x; pos[idx * 3 + 1] = y; pos[idx * 3 + 2] = (t - 0.5f) * L
                 var p = 0f
-                if (sn > 0f && y > belt + 0.04f * H && t > s.cabS - 0.04f && t < s.cabE + 0.05f &&
+                if (sn > 0f && y > belt + 0.04f * H && t > s.cabS - 0.04f && t < s.cabE + 0.01f &&
                     !(sn > 0.9f && abs(t - s.roofT) < 0.08f)) p = 1f
                 else if (sn < -0.2f) p = 2f
                 if (t > 0.965f && abs(x) > 0.42f * W / 2f && y > 0.2f * H && y < 0.45f * H) p = 3f

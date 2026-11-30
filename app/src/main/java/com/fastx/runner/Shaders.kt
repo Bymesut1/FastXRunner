@@ -63,7 +63,7 @@ vec3 applyFog(vec3 col, vec3 pos){
   vec3 d=pos-u_cam; float dist=max(length(d),0.001);
   float f=1.-exp(-dist*u_fog);
   vec3 vd=d/dist; float sc=pow(max(dot(vd,normalize(u_sun)),0.),6.);
-  vec3 fc=u_fogCol+u_sunCol*sc*0.12+vec3(0.7,0.8,1.)*u_flash*0.5;
+  vec3 fc=u_fogCol+vec3(0.7,0.8,1.)*u_flash*0.5;
   return mix(col,fc,clamp(f,0.,1.));
 }
 vec3 fixc(vec3 c){ if(!(c.r>=0.&&c.g>=0.&&c.b>=0.)) return u_fogCol; return min(c,vec3(200.)); }
@@ -103,12 +103,12 @@ void main(){
   int part=int(v_part+0.5);
   bool car=u_mode>0.5;
   if(car){
-    if(part==0){ gloss=220.; envK=1.0; }
-    else if(part==1){ base=vec3(0.01,0.015,0.02); gloss=400.; envK=1.6; F0=0.08; }
+    if(part==0){ gloss=90.; envK=0.; }
+    else if(part==1){ base=vec3(0.01,0.015,0.02); gloss=120.; envK=0.; F0=0.0; }
     else if(part==2){ base=vec3(0.012); gloss=20.; envK=0.15; }
-    else if(part==3){ base=vec3(0.9); emis=vec3(9.,8.6,7.6); }
+    else if(part==3){ base=vec3(0.9); emis=vec3(4.5,4.3,3.8); }
     else if(part==4){ base=vec3(0.2,0.,0.); emis=vec3(3.5,0.15,0.1)*(1.+u_brake*3.5); }
-    else if(part==5){ base=vec3(0.75,0.77,0.8); gloss=300.; envK=1.2; F0=0.5; }
+    else if(part==5){ base=vec3(0.55,0.57,0.6); gloss=100.; envK=0.; F0=0.0; }
   } else if(u_win>0.001 && abs(N.y)<0.5){
     float hc = abs(N.x)>abs(N.z) ? v_pos.z : v_pos.x;
     vec2 cell=vec2(hc*0.28, v_pos.y*0.22);
@@ -126,11 +126,9 @@ void main(){
   float fres=F0+(1.-F0)*pow(1.-max(dot(N,V),0.),5.);
   vec3 env=sky(R);
   if(R.y<0.) env=mix(env,u_gnd*(u_sunCol*0.15+0.2),0.6);
-  col+=env*fres*envK;
   if(car){
     vec3 H=normalize(L+V);
-    col+=u_sunCol*pow(max(dot(N,H),0.),gloss)*(gloss/60.)*ndl*(part==2?0.2:1.0);
-    if(part==0) col+=env*base*0.35;
+    col+=u_sunCol*pow(max(dot(N,H),0.),gloss)*(gloss/500.)*ndl*(part==2?0.2:1.0);
   }
   col+=emis;
   col=applyFog(col,v_pos);
@@ -166,7 +164,7 @@ void main(){
     float mark=(1.-smoothstep(0.09,0.09+w,ld))*dash;
     float edge=1.-smoothstep(0.11,0.11+w,abs(al-7.55));
     albedo=mix(albedo,vec3(0.75),max(mark,edge));
-    refl=0.22+0.7*wetM; gloss=mix(60.,700.,wetM);
+    refl=0.; gloss=60.;
     albedo*=1.-0.35*wetM;
   } else if(al<13.0){
     albedo=u_gnd*1.3*(0.7+0.5*n1)+vec3(0.05);
@@ -186,9 +184,6 @@ void main(){
   vec3 R=reflect(-V,N);
   float fres=refl*(0.05+0.95*pow(1.-max(dot(N,V),0.),4.));
   vec3 env=sky(R);
-  col=mix(col,env,clamp(fres,0.,1.));
-  col+=u_sunCol*pow(max(dot(R,L),0.),gloss)*refl*(gloss/100.);
-  col+=(lampL*1.5+hl*0.3)*refl*wetM*0.5;
   col=applyFog(col,v_pos);
   o=vec4(fixc(col),isRoad*clamp(refl,0.,1.));
 }
@@ -292,7 +287,7 @@ void main(){
     vec2 off=u_texel*exp2(lod)*0.7;
     vec3 s=T(uv+vec2(off.x,0.),lod).rgb+T(uv-vec2(off.x,0.),lod).rgb
           +T(uv+vec2(0.,off.y),lod).rgb+T(uv-vec2(0.,off.y),lod).rgb;
-    bl+=max(s*0.25-0.5,0.)*(1.2-0.15*lod);
+    bl+=max(s*0.25-1.3,0.)*(1.2-0.15*lod);
   }
   vec3 rays=vec3(0.);
   if(u_rays>0.001){

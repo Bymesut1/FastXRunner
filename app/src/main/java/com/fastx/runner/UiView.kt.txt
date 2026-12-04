@@ -74,7 +74,7 @@ class UiView(ctx: Context, private val g: Game) : View(ctx) {
         btns.clear()
         when (g.state) {
             State.MENU -> drawMenu(c)
-            State.GARAGE -> drawGarage(c)
+            State.GARAGE -> if (g.colorMode) drawColor(c) else drawGarage(c)
             State.COUNTDOWN -> { drawHud(c); drawCountdown(c) }
             State.RACING -> drawHud(c)
             State.RESULT -> drawResult(c)
@@ -106,7 +106,7 @@ class UiView(ctx: Context, private val g: Game) : View(ctx) {
         button(c, r(0.21f, 0.80f, 0.20f, 0.13f), "OYNA", true, true, H * 0.06f) { g.startRace() }
         button(c, r(0.43f, 0.80f, 0.14f, 0.13f), "GARAJ") { g.openGarage() }
         button(c, r(0.59f, 0.80f, 0.17f, 0.13f), "AYARLAR", true, false, H * 0.045f) { g.openSettings() }
-        button(c, r(0.78f, 0.80f, 0.19f, 0.13f), "ZORLUK: ${Game.DIFF_NAMES[g.difficulty]}", true, false, H * 0.036f) { g.cycleDifficulty() }
+        button(c, r(0.78f, 0.80f, 0.19f, 0.13f), "ARAÇ RENK AYARI", true, false, H * 0.032f) { g.openColor() }
     }
 
     private fun drawGarage(c: Canvas) {
@@ -142,6 +142,38 @@ class UiView(ctx: Context, private val g: Game) : View(ctx) {
         val label = if (owned) "SEÇ" else "SATIN AL"
         val can = if (owned) g.viewCar != g.carSel else g.coins >= sp.price
         button(c, r(0.69f, 0.82f, 0.28f, 0.13f), label, can, can, H * 0.055f) { g.buyOrSelect() }
+    }
+
+    private fun drawColor(c: Canvas) {
+        val sp = Game.CARS[g.carSel]
+        val pr = r(0.03f, 0.05f, 0.42f, 0.90f)
+        panel(c, pr)
+        val x = pr.left + W * 0.02f
+        text(c, "ARAÇ RENK AYARI", x, pr.top + H * 0.10f, H * 0.065f, Color.WHITE)
+        text(c, sp.name, x, pr.top + H * 0.16f, H * 0.045f, Color.rgb(255, 205, 60))
+        val cols = 4
+        val gap = W * 0.012f
+        val cw = (pr.width() - W * 0.04f - gap * (cols - 1)) / cols
+        val chh = H * 0.12f
+        for (i in Game.PALETTE.indices) {
+            val col = i % cols; val row = i / cols
+            val l = x + col * (cw + gap)
+            val t = pr.top + H * 0.22f + row * (chh + H * 0.02f)
+            val rc = RectF(l, t, l + cw, t + chh)
+            val v = Game.PALETTE[i]
+            p.style = Paint.Style.FILL
+            p.color = Color.rgb((sqrt(v[0]) * 255).toInt().coerceIn(0, 255), (sqrt(v[1]) * 255).toInt().coerceIn(0, 255), (sqrt(v[2]) * 255).toInt().coerceIn(0, 255))
+            c.drawRoundRect(rc, H * 0.02f, H * 0.02f, p)
+            val sel = g.carCol[g.carSel] == i
+            p.style = Paint.Style.STROKE
+            p.strokeWidth = if (sel) H * 0.012f else H * 0.004f
+            p.color = if (sel) Color.WHITE else Color.argb(120, 255, 255, 255)
+            c.drawRoundRect(rc, H * 0.02f, H * 0.02f, p)
+            btns.add(Btn(RectF(rc), true) { g.setCarColor(i) })
+        }
+        val def = g.carCol[g.carSel] !in Game.PALETTE.indices
+        button(c, RectF(x, pr.top + H * 0.78f, pr.right - W * 0.02f, pr.top + H * 0.88f), if (def) "VARSAYILAN (SEÇİLİ)" else "VARSAYILAN RENK", !def, false, H * 0.045f) { g.setCarColor(-1) }
+        button(c, r(0.86f, 0.04f, 0.11f, 0.1f), "GERİ", true, false, H * 0.045f) { g.toMenu() }
     }
 
     private fun drawCountdown(c: Canvas) {
@@ -236,13 +268,12 @@ class UiView(ctx: Context, private val g: Game) : View(ctx) {
 
     private fun drawSettings(c: Canvas) {
         if (!g.settingsFromMenu) dim(c)
-        val pr = r(0.10f, 0.05f, 0.80f, 0.81f)
+        val pr = r(0.10f, 0.05f, 0.80f, 0.65f)
         panel(c, pr, 225)
         text(c, "AYARLAR", W / 2f, H * 0.14f, H * 0.065f, Color.WHITE, Paint.Align.CENTER)
         segRow(c, "HAVA", 0.19f, arrayOf("OTOMATİK", "GÜNEŞLİ", "YAĞMURLU"), g.weather) { g.setWeather(it) }
         segRow(c, "ZEMİN", 0.35f, arrayOf("OTOMATİK", "NORMAL", "ISLAK"), g.ground) { g.setGround(it) }
-        segRow(c, "ZORLUK", 0.51f, Game.DIFF_NAMES, g.difficulty) { g.setDifficulty(it) }
-        button(c, r(0.40f, 0.70f, 0.20f, 0.10f), "GERİ", true, false, H * 0.05f) { g.closeSettings() }
+        button(c, r(0.40f, 0.54f, 0.20f, 0.10f), "GERİ", true, false, H * 0.05f) { g.closeSettings() }
     }
 
     private fun drawResult(c: Canvas) {

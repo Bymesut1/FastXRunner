@@ -75,7 +75,8 @@ object MeshGen {
                 pos[idx * 3] = x; pos[idx * 3 + 1] = y; pos[idx * 3 + 2] = (t - 0.5f) * L
                 var p = 0f
                 if (sn > 0f && y > belt + 0.04f * H && t > s.cabS - 0.04f && t < s.cabE + 0.01f &&
-                    !(sn > 0.9f && abs(t - s.roofT) < 0.08f)) p = 1f
+                    !(sn > 0.9f && abs(t - s.roofT) < 0.08f) &&
+                    !(t > s.roofT + 0.06f && abs(x) > 0.30f * W)) p = 1f   // ön direk (A sütunu) araç renginde
                 else if (sn < -0.2f) p = 2f
                 if (t > 0.965f && abs(x) > 0.42f * W / 2f && y > 0.2f * H && y < 0.45f * H) p = 3f
                 if (t < 0.035f && abs(x) > 0.2f * W / 2f && y > 0.3f * H && y < 0.55f * H) p = 4f

@@ -711,6 +711,8 @@ class GameRenderer(private val ctx: Context, private val g: Game) : GLSurfaceVie
         part(0f, 0.58f * H, -0.005f * L, 0.62f * W, 0.24f * H, 0.27f * L, 0.012f, 0.016f, 0.02f)
         // c) arka bagaj üstü
         partBody(0f, 0.535f * H, -0.345f * L, 0.62f * W, 0.09f * H, 0.21f * L, col)
+        // d) ön direk / podyum dolgusu: ayna çevresi ve kaput-kabin geçişi tamamen dolu
+        partBody(0f, 0.515f * H, 0.16f * L, 0.86f * W, 0.11f * H, 0.17f * L, col)
         // detaylar: dikiz aynaları, ön ızgara, plakalar, arka spoiler
         for (sd in intArrayOf(-1, 1)) {
             part(sd * (W / 2f + 0.03f), 0.56f * H, (spec.cabE - 0.04f - 0.5f) * L, 0.16f, 0.1f, 0.22f, col[0], col[1], col[2])

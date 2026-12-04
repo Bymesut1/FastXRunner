@@ -74,7 +74,7 @@ class MainActivity : Activity() {
             State.RACING, State.COUNTDOWN -> game.pause()
             State.PAUSED -> game.resume()
             State.SETTINGS -> game.closeSettings()
-            State.MENU -> super.onBackPressed()
+            State.MENU -> if (game.colorMenu) game.closeColor() else super.onBackPressed()
             else -> game.toMenu()
         }
     }

@@ -66,11 +66,17 @@ class Game(private val prefs: SharedPreferences) {
         const val MAX_LEVEL = 50
         const val LAPS = 3
         const val RACERS = 8
-        const val SLOT = 420f
-        const val NSLOT = 64
+        const val SLOT = 600f
+        const val NSLOT = 80
         const val GRIP = 40f
         val LANES = floatArrayOf(-6f, -2f, 2f, 6f)
         val DIFF_NAMES = arrayOf("KOLAY", "NORMAL", "ZOR")
+        val PALETTE = arrayOf(
+            floatArrayOf(0.80f, 0.05f, 0.05f), floatArrayOf(0.95f, 0.45f, 0.02f), floatArrayOf(0.95f, 0.80f, 0.05f), floatArrayOf(0.55f, 0.85f, 0.10f),
+            floatArrayOf(0.10f, 0.60f, 0.20f), floatArrayOf(0.05f, 0.55f, 0.55f), floatArrayOf(0.15f, 0.70f, 0.95f), floatArrayOf(0.03f, 0.20f, 0.75f),
+            floatArrayOf(0.02f, 0.05f, 0.25f), floatArrayOf(0.45f, 0.10f, 0.70f), floatArrayOf(0.95f, 0.30f, 0.60f), floatArrayOf(0.85f, 0.85f, 0.90f),
+            floatArrayOf(0.62f, 0.63f, 0.66f), floatArrayOf(0.25f, 0.26f, 0.28f), floatArrayOf(0.02f, 0.02f, 0.025f), floatArrayOf(0.30f, 0.15f, 0.05f)
+        )
         val DIFF_MUL = floatArrayOf(0.80f, 0.90f, 0.99f)
         val RB_UP = floatArrayOf(0f, 0.03f, 0.06f)
         val RB_DN = floatArrayOf(0.06f, 0.04f, 0.02f)
@@ -82,13 +88,6 @@ class Game(private val prefs: SharedPreferences) {
         val NAMES = arrayOf("Kaan", "Deniz", "Mert", "Ayşe", "Emre", "Selin", "Burak", "Elif")
         val PLACE_REWARD = intArrayOf(1200, 800, 600, 400, 300, 200, 150, 100)
         private fun f3(a: Float, b: Float, c: Float) = floatArrayOf(a, b, c)
-
-        val PALETTE_NAMES = arrayOf("GÜMÜŞ", "BEYAZ", "SİYAH", "KIRMIZI", "MAVİ", "YEŞİL", "TURUNCU", "SARI", "MOR", "PEMBE", "TURKUAZ", "ALTIN")
-        val PALETTE = arrayOf(
-            f3(0.62f, 0.63f, 0.66f), f3(0.85f, 0.85f, 0.88f), f3(0.03f, 0.03f, 0.035f), f3(0.75f, 0.03f, 0.03f),
-            f3(0.04f, 0.2f, 0.75f), f3(0.08f, 0.5f, 0.2f), f3(0.95f, 0.45f, 0.03f), f3(0.9f, 0.75f, 0.1f),
-            f3(0.4f, 0.1f, 0.55f), f3(0.9f, 0.25f, 0.5f), f3(0.05f, 0.6f, 0.65f), f3(0.7f, 0.5f, 0.12f)
-        )
 
         val RCOL = arrayOf(
             f3(0.75f, 0.03f, 0.03f), f3(0.05f, 0.2f, 0.7f), f3(0.95f, 0.45f, 0.03f), f3(0.03f, 0.03f, 0.035f),
@@ -129,18 +128,15 @@ class Game(private val prefs: SharedPreferences) {
     // ayarlar
     var weather = prefs.getInt("weather", 0)
     var ground = prefs.getInt("ground", 0)
-    var reflect = prefs.getBoolean("reflect", true)
-    val difficulty = 1
+    val reflect = false   // yansıma tamamen kapalı (ayarı kaldırıldı)
+    val difficulty = 1   // zorluk sabit: NORMAL (menüden ve ayarlardan kaldırıldı)
+    @Volatile var colorMode = false
+    // araç renk ayarı: her araç için seçilen renk (-1 = varsayılan)
+    val carCol = IntArray(CARS.size) { prefs.getInt("ccol$it", -1) }
+    fun playerColor(ci: Int): FloatArray { val k = carCol[ci]; return if (k in PALETTE.indices) PALETTE[k] else CARS[ci].color }
+    @Synchronized fun setCarColor(k: Int) { carCol[carSel] = k; save() }
+    @Synchronized fun openColor() { viewCar = carSel; colorMode = true; state = State.GARAGE }
     @Volatile var settingsFromMenu = true
-    @Volatile var colorMenu = false
-    val colorIdx = IntArray(CARS.size) { prefs.getInt("cidx$it", -1) }
-    fun carColorOf(i: Int): FloatArray {
-        val k = colorIdx[i]
-        return if (k in PALETTE.indices) PALETTE[k] else CARS[i].color
-    }
-    @Synchronized fun openColor() { colorMenu = true }
-    @Synchronized fun closeColor() { colorMenu = false }
-    @Synchronized fun setCarColor(k: Int) { colorIdx[carSel] = k; save() }
     private var pausedFrom = State.RACING
     var onExit: (() -> Unit)? = null
 
@@ -162,7 +158,7 @@ class Game(private val prefs: SharedPreferences) {
         val b = THEMES[(level - 1) % THEMES.size]
         return when (weather) {
             1 -> Theme(b.name, b.place, f3(0.2f, 0.42f, 0.85f), f3(0.9f, 0.82f, 0.7f),
-                f3(-0.35f, 0.55f, 0.75f), f3(4.8f, 3.8f, 2.6f),
+                f3(-0.35f, 0.55f, 0.75f), f3(3.8f, 3.3f, 2.6f),
                 if (b.night > 0.3f) f3(0.22f, 0.27f, 0.18f) else b.gnd,
                 0.0018f, 0f, 0f, false, 0.25f, b.terrain, b.kind, f3(1.05f, 1f, 0.93f))
             2 -> if (b.night > 0.5f)
@@ -201,27 +197,32 @@ class Game(private val prefs: SharedPreferences) {
     private val cDir = FloatArray(NSLOT)
     private val cCum = FloatArray(NSLOT + 1)
 
-    /** Dönemeçler (S virajlar): her 420 m'lik dilimde en fazla bir tane. */
+    /**
+     * Yılan gibi kıvrımlı, uzun virajlar: her 600 m'lik dilimde 230-360 m uzunluğunda bir dönemeç,
+     * yönler çoğunlukla sırayla değişir (sağ-sol-sağ...). Eğrilik yumuşak olduğu için viraj uzun sürer.
+     */
     private fun buildCorners() {
         val rnd = java.util.Random(level * 7919L + 13L)
-        val kmax = min(0.024f, 0.012f + 0.0004f * level)
+        val ampMax = min(0.58f, 0.40f + 0.004f * level)
         var cum = 0f
+        var dir = if (rnd.nextBoolean()) 1f else -1f
         for (k in 0 until NSLOT) {
             cCum[k] = cum
-            val has = k == 0 || rnd.nextFloat() < 0.8f
+            val has = k == 0 || rnd.nextFloat() < 0.92f
             if (!has) {
                 cLen[k] = 0f; cAmp[k] = 0f; cDir[k] = 1f; cOff[k] = 0f
                 continue
             }
-            var len = 110f + rnd.nextFloat() * 90f
-            if (k == 0) len = min(len, 180f)
-            val kap = kmax * (0.55f + 0.45f * rnd.nextFloat())
-            val amp = min(0.75f, kap * len / PI.toFloat())
+            var len = 230f + rnd.nextFloat() * 130f
+            if (k == 0) len = min(len, 230f)
+            var amp = ampMax * (0.7f + 0.3f * rnd.nextFloat())
+            if (k == 0) amp *= 0.6f
+            dir = if (rnd.nextFloat() < 0.85f) -dir else dir
             cLen[k] = len
             cAmp[k] = amp
-            cDir[k] = if (rnd.nextBoolean()) 1f else -1f
-            cOff[k] = if (k == 0) 180f else 60f + rnd.nextFloat() * (SLOT - len - 120f)
-            cum += cDir[k] * amp * len / 2f
+            cDir[k] = dir
+            cOff[k] = if (k == 0) 180f else 40f + rnd.nextFloat() * (SLOT - len - 80f)
+            cum += dir * amp * len / 2f
         }
         cCum[NSLOT] = cum
     }
@@ -240,19 +241,13 @@ class Game(private val prefs: SharedPreferences) {
         return x
     }
 
-    /** z noktası viraj bölgesinde mi (engeller buraya konmaz) */
-    fun inCorner(z: Float): Boolean {
-        if (z < 0f) return false
-        val k = (z / SLOT).toInt()
-        if (k >= NSLOT || cLen[k] <= 0f) return false
-        val a = k * SLOT + cOff[k] - 50f
-        val b = k * SLOT + cOff[k] + cLen[k] + 50f
-        return z >= a && z <= b
-    }
+    /** z noktası keskin viraj bölgesinde mi (engeller buraya konmaz) */
+    fun inCorner(z: Float): Boolean = z >= 0f && abs(curv(z)) > 0.0065f
 
     fun cx(z: Float): Float {
         val s = z + seed
-        return 0.7f * cf * (sin(s * 0.0021f) * 60f + sin(s * 0.0053f + 1.3f) * 25f + sin(s * 0.011f + 2.1f) * 8f) + cornerX(z)
+        return 0.7f * cf * (sin(s * 0.0021f) * 60f + sin(s * 0.0053f + 1.3f) * 25f + sin(s * 0.011f + 2.1f) * 8f) +
+            sin(s * 0.0094f + 0.7f) * 30f + cornerX(z)
     }
     fun cy(z: Float): Float {
         val s = z + seed
@@ -379,14 +374,14 @@ class Game(private val prefs: SharedPreferences) {
         e.putInt("coins", coins).putInt("maxLevel", maxLevel).putInt("car", carSel).putInt("owned", owned)
         for (i in 0..2) e.putInt("upg$i", upg[i])
         for (i in stars.indices) e.putInt("st$i", stars[i])
-        e.putInt("weather", weather).putInt("ground", ground).putBoolean("reflect", reflect)
-        for (i in colorIdx.indices) e.putInt("cidx$i", colorIdx[i])
+        e.putInt("weather", weather).putInt("ground", ground).putInt("diff", difficulty)
+        for (i in carCol.indices) e.putInt("ccol$i", carCol[i])
         e.apply()
     }
 
     // UI komutları
     @Synchronized fun toMenu() {
-        colorMenu = false
+        colorMode = false
         state = State.MENU; me.v = 0f; me.z = 0f; me.x = 0f; me.vx = 0f
         ai = emptyList(); obstacles = emptyList(); pickups = emptyList()
         all = arrayOf(me)
@@ -507,7 +502,6 @@ class Game(private val prefs: SharedPreferences) {
     @Synchronized fun closeSettings() { state = if (settingsFromMenu) State.MENU else State.PAUSED }
     @Synchronized @JvmName("applyWeatherSetting") fun setWeather(v: Int) { weather = v; applyLevel(); save() }
     @Synchronized @JvmName("applyGroundSetting") fun setGround(v: Int) { ground = v; save() }
-    @Synchronized @JvmName("applyReflectSetting") fun setReflect(v: Boolean) { reflect = v; save() }
     fun quitApp() { onExit?.invoke() }
 
     // oyun döngüsü

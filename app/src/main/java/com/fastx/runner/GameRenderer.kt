@@ -240,12 +240,13 @@ class GameRenderer(private val ctx: Context, private val g: Game) : GLSurfaceVie
         p.use()
         GLES30.glUniform3f(p.u("u_cam"), ex, ey, ez)
         GLES30.glUniform3f(p.u("u_sun"), sunD[0], sunD[1], sunD[2])
-        GLES30.glUniform3fv(p.u("u_sunCol"), 1, th.sunCol, 0)
+        val sk = 0.45f + 0.55f * th.night   // gündüz güneşi daha yumuşak
+        GLES30.glUniform3f(p.u("u_sunCol"), th.sunCol[0] * sk, th.sunCol[1] * sk, th.sunCol[2] * sk)
         GLES30.glUniform3fv(p.u("u_skyTop"), 1, th.skyTop, 0)
         GLES30.glUniform3fv(p.u("u_skyHor"), 1, th.skyHor, 0)
         GLES30.glUniform3fv(p.u("u_gnd"), 1, th.gnd, 0)
         GLES30.glUniform3f(p.u("u_fogCol"), th.skyHor[0] * 0.9f, th.skyHor[1] * 0.9f, th.skyHor[2] * 0.9f)
-        GLES30.glUniform1f(p.u("u_fog"), th.fog)
+        GLES30.glUniform1f(p.u("u_fog"), th.fog * (if (th.rain) 0.7f else 0.3f))   // pus az
         GLES30.glUniform1f(p.u("u_night"), th.night)
         GLES30.glUniform1f(p.u("u_flash"), flashV)
         GLES30.glUniform1f(p.u("u_time"), tAcc)
@@ -703,12 +704,19 @@ class GameRenderer(private val ctx: Context, private val g: Game) : GLSurfaceVie
             GLES30.glUniform1f(pObj.u("u_brake"), 0f)
             return
         }
+        // iç dolgu: gövde içi tamamen opak dolu (içi ve arkadaki stop lambaları asla görünmez)
+        // a) alt gövde çekirdeği (kaput altı + bagaj altı), araç boyasıyla
+        partBody(0f, 0.345f * H, 0.015f * L, 0.70f * W, 0.29f * H, 0.93f * L, col)
+        // b) kabin dolgusu (cam arkası, koyu)
+        part(0f, 0.58f * H, -0.005f * L, 0.62f * W, 0.24f * H, 0.27f * L, 0.012f, 0.016f, 0.02f)
+        // c) arka bagaj üstü
+        partBody(0f, 0.535f * H, -0.345f * L, 0.62f * W, 0.09f * H, 0.21f * L, col)
         // detaylar: dikiz aynaları, ön ızgara, plakalar, arka spoiler
         for (sd in intArrayOf(-1, 1)) {
             part(sd * (W / 2f + 0.03f), 0.56f * H, (spec.cabE - 0.04f - 0.5f) * L, 0.16f, 0.1f, 0.22f, col[0], col[1], col[2])
         }
         // ön yüz: kesin kapalı kaput + tampon bloğu (araç boyasıyla), üstüne ızgara, far ve plaka
-        val nb = 0.17f * H
+        val nb = 0.10f * H
         val noseTop = max(spec.noseH, 0.40f) * H
         val nh = noseTop - nb
         val hz0 = (spec.cabE + 0.07f - 0.5f) * L
@@ -763,7 +771,7 @@ class GameRenderer(private val ctx: Context, private val g: Game) : GLSurfaceVie
             y += sin(tAcc * 40f) * 0.004f * (g.speed / 50f)
         }
         carMatrix(carX, y, z, yaw, pitch, roll)
-        drawCarMesh(mesh, spec, g.carColorOf(ci), if (racing) g.steer * 22f else 0f, if (g.braking && racing) 1f else 0f)
+        drawCarMesh(mesh, spec, g.playerColor(ci), if (racing) g.steer * 22f else 0f, if (g.braking && racing) 1f else 0f)
     }
 
     private fun rr() = Random.nextFloat()
@@ -946,24 +954,24 @@ class GameRenderer(private val ctx: Context, private val g: Game) : GLSurfaceVie
             su = out[0] / out[3] * 0.5f + 0.5f
             sv2 = out[1] / out[3] * 0.5f + 0.5f
             val off = sqrt((su - 0.5f) * (su - 0.5f) + (sv2 - 0.5f) * (sv2 - 0.5f))
-            rays = 0.9f * (1f - (off - 0.6f).coerceIn(0f, 1f))
+            rays = 0.15f * (1f - (off - 0.6f).coerceIn(0f, 1f))
         }
         val racing = !g.menuLike
         val sn = (g.speed / 90f).coerceIn(0f, 1.3f)
-        val blur = if (racing) sn * sn * 0.05f + (if (g.nitroOn) 0.05f else 0f) else 0f
-        val aberr = if (g.nitroOn) 0.012f else if (racing && sn > 0.8f) 0.004f else 0f
+        val blur = if (racing) sn * sn * 0.018f + (if (g.nitroOn) 0.025f else 0f) else 0f
+        val aberr = if (g.nitroOn) 0.005f else 0f
         val lowHp = if (racing && g.health < 35f) (35f - g.health) / 35f * 0.5f else 0f
         GLES30.glUniform2f(pPost.u("u_sunUV"), su, sv2)
         GLES30.glUniform1f(pPost.u("u_rays"), rays)
         GLES30.glUniform1f(pPost.u("u_blur"), blur)
         GLES30.glUniform1f(pPost.u("u_aberr"), aberr)
         GLES30.glUniform1f(pPost.u("u_vig"), 0.5f)
-        GLES30.glUniform1f(pPost.u("u_exp"), 0.8f + 0.7f * th.night)
-        GLES30.glUniform1f(pPost.u("u_bloom"), 0.5f + th.night * 0.4f)
+        GLES30.glUniform1f(pPost.u("u_exp"), 0.74f + 0.7f * th.night)
+        GLES30.glUniform1f(pPost.u("u_bloom"), 0.12f + th.night * 0.4f)
         GLES30.glUniform1f(pPost.u("u_flash"), flashV)
         GLES30.glUniform1f(pPost.u("u_damage"), max(lowHp, g.shake * 0.35f))
         GLES30.glUniform1f(pPost.u("u_time"), tAcc)
-        GLES30.glUniform1f(pPost.u("u_ssr"), if (scale > 0.6f && g.reflect) 1f else 0f)
+        GLES30.glUniform1f(pPost.u("u_ssr"), 0f)
         GLES30.glUniform3fv(pPost.u("u_tint"), 1, th.grade, 0)
         en(0)
         GLES30.glDrawArrays(GLES30.GL_TRIANGLES, 0, 3)

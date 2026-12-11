@@ -36,7 +36,7 @@ class Racer(val isPlayer: Boolean, var spec: Int, val name: String, val color: F
     var topMul = 1f
     var finished = false
     var finishTime = 0f
-    var nitro = 25f
+    var nitro = 0f
     var nitroOn = false
     var skill = 1f
     var errT = 0f
@@ -65,7 +65,7 @@ class Game(private val prefs: SharedPreferences) {
     companion object {
         const val MAX_LEVEL = 50
         const val LAPS = 3
-        const val RACERS = 8
+        const val RACERS = 4
         const val SLOT = 600f
         const val NSLOT = 80
         const val GRIP = 40f
@@ -310,7 +310,7 @@ class Game(private val prefs: SharedPreferences) {
         get() = me.steer
         set(value) { me.steer = value }
 
-    var nitro = 25f
+    var nitro = 0f
     var health = 100f
     var raceTime = 0f
     var nitroGot = 0
@@ -409,14 +409,12 @@ class Game(private val prefs: SharedPreferences) {
     @Synchronized fun startRace() {
         applyLevel()
         me.spec = carSel
-        val mySlot = 4 + Random.nextInt(4)
+        val mySlot = Random.nextInt(RACERS)
         val list = ArrayList<Racer>()
         var n = 0
         for (s in 0 until RACERS) {
-            val row = s / 4
-            val col = s % 4
-            val gx = LANES[col]
-            val gz = -6f - row * 11f
+            val gx = LANES[s % LANES.size]
+            val gz = -6f
             if (s == mySlot) {
                 me.x = gx; me.z = gz
             } else {
@@ -424,7 +422,7 @@ class Game(private val prefs: SharedPreferences) {
                 r.x = gx; r.z = gz; r.lane = gx
                 r.topMul = rf(0.95f, 1.05f)
                 r.think = rf(0f, 0.3f)
-                r.nitro = 25f
+                r.nitro = 0f
                 r.nitroOn = false
                 r.skill = rf(AI_SKILL_MIN[difficulty], 1f)
                 r.errT = 0f
@@ -437,7 +435,7 @@ class Game(private val prefs: SharedPreferences) {
         arr.add(me); arr.addAll(list)
         all = arr.toTypedArray()
         me.vx = 0f; me.v = 0f; me.steer = 0f; me.finished = false; me.finishTime = 0f
-        nitro = 25f; health = 100f; raceTime = 0f; nitroGot = 0; oilT = 0f; me.hitCd = 0f
+        nitro = 0f; health = 100f; raceTime = 0f; nitroGot = 0; oilT = 0f; me.hitCd = 0f
         winnerName = ""; winnerTime = 0f
         buildTrack()
         cd = 3f; state = State.COUNTDOWN; beepCount++

@@ -420,7 +420,7 @@ class Game(private val prefs: SharedPreferences) {
             } else {
                 val r = Racer(false, Random.nextInt(CARS.size), NAMES[n % NAMES.size], RCOL[n % RCOL.size])
                 r.x = gx; r.z = gz; r.lane = gx
-                r.topMul = rf(0.95f, 1.05f)
+                r.topMul = 1f
                 r.think = rf(0f, 0.3f)
                 r.nitro = 0f
                 r.nitroOn = false
@@ -657,10 +657,10 @@ class Game(private val prefs: SharedPreferences) {
         if (health < 0f) health = 0f
     }
 
-    private fun aiTop(a: Racer): Float {
-        val base = CARS[carSel].top * (1f + 0.035f * upg[0])
-        return base * DIFF_MUL[difficulty] * (1f + 0.004f * level) * a.topMul
-    }
+    // Herkesin (oyuncu dahil) temel hız / ivme değeri aynı: oyuncunun seçili aracı + motor geliştirmesi
+    private fun baseTop(): Float = CARS[carSel].top * (1f + 0.035f * upg[0])
+    private fun baseAccel(): Float = CARS[carSel].accel * (1f + 0.06f * upg[0])
+    private fun baseHandling(): Float = 0.9f + 0.1f * CARS[carSel].handling + 0.04f * upg[2]
 
     private fun aiStep(a: Racer, dt: Float) {
         val spec = CARS[a.spec]
@@ -683,14 +683,11 @@ class Game(private val prefs: SharedPreferences) {
         if (a.nitro < 0f) a.nitro = 0f
 
         // hedef hız
-        var vt = aiTop(a) * (if (a.nitroOn) 1.3f else 1f)
-        val gap = a.z - me.z
-        if (gap < -60f) vt *= 1f + RB_UP[difficulty] * min(1f, (-gap - 60f) / 200f)
-        if (gap > 80f) vt *= 1f - RB_DN[difficulty] * min(1f, (gap - 80f) / 200f)
+        var vt = baseTop() * (if (a.nitroOn) 1.3f else 1f)
         if (a.finished) vt = 30f
 
         // viraj öncesi frenleme (hata anında viraja fazla hızlı girerler)
-        val hnd = 0.9f + 0.1f * spec.handling
+        val hnd = baseHandling()
         if (!a.finished && a.errT <= 0f) {
             var allowed = 999f
             var d = 0f
@@ -700,13 +697,14 @@ class Game(private val prefs: SharedPreferences) {
                 if (va < allowed) allowed = va
                 d += 20f
             }
-            vt = min(vt, allowed * (0.95f + 0.12f * a.skill))
+            vt = min(vt, allowed * 1.07f)
         }
         if (a.v > vt) a.v = max(vt, a.v - 30f * dt)
         else {
             val r = a.v / max(vt, 1f)
-            a.v += spec.accel * 0.95f * (if (a.nitroOn) 1.9f else 1f) * (1f - r * r * r).coerceIn(0f, 1f) * dt
+            a.v += baseAccel() * (if (a.nitroOn) 1.9f else 1f) * (1f - r * r * r).coerceIn(0f, 1f) * dt
         }
+        a.v -= 0.0009f * a.v * a.v * dt
         if (a.v < 0f) a.v = 0f
 
         // virajda hız sınırını aşan da oyuncu gibi sürtünerek yavaşlar
